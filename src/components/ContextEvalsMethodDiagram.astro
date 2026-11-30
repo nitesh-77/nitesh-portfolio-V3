@@ -1,0 +1,422 @@
+<figure class="eval-method-diagram">
+  <canvas
+    data-context-evals-method
+    hidden
+    role="img"
+    aria-label="Each run starts with a fresh copy of the orders app, the same driver migration, and one starting context. The agent can use visible tests while it works. Their working connection succeeds on the first try, so a missing retry can go unnoticed. After the agent stops, a hidden test makes the first two attempts fail. Code that retries connects on the third attempt, while code that tries only once fails."
+  ></canvas>
+  <noscript>
+    <p>
+      During the run, the agent can use the normal tests. After the run, the hidden test forces two
+      failed connections and checks whether the app can still complete the request.
+    </p>
+  </noscript>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLCanvasElement>('[data-context-evals-method]').forEach((canvas) => {
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const c = context;
+    canvas.hidden = false;
+
+    type Point = [number, number];
+    type LabelStyle = { color?: string; size?: number; align?: CanvasTextAlign; strong?: boolean };
+    function draw() {
+      const width = canvas.clientWidth,
+        height = canvas.clientHeight;
+      if (!width || !height) return;
+      const phone = width <= 550;
+      const w = phone ? 342 : 720,
+        h = phone ? 606 : 448;
+      const scale = Math.min(width / w, height / h),
+        dpr = Math.min(devicePixelRatio, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      c.setTransform(scale * dpr, 0, 0, scale * dpr, ((width - w * scale) * dpr) / 2, 0);
+      const ink = '#e8e6e3';
+      const muted = '#aeb7c0';
+      const grid = '#596167';
+      const cyan = '#7cceef';
+      const violet = '#b9a8e9';
+      const coral = '#f1a28d';
+      const green = '#9ed2ad';
+      const bg = '#181a1b';
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.lineWidth = 1.25;
+
+      function text(
+        s: string,
+        x: number,
+        y: number,
+        { color = ink, size = 14, align = 'left', strong = false }: LabelStyle = {},
+      ) {
+        c.font = (strong ? '600 ' : '400 ') + size + 'px system-ui, sans-serif';
+        c.fillStyle = color;
+        c.textAlign = align;
+        c.textBaseline = 'middle';
+        c.fillText(s, x, y);
+      }
+      function path(points: [Point, ...Point[]], color = grid) {
+        c.strokeStyle = color;
+        c.beginPath();
+        c.moveTo(...points[0]);
+        points.slice(1).forEach((p) => c.lineTo(...p));
+        c.stroke();
+      }
+      function rect(x: number, y: number, w: number, h: number, r: number, color: string) {
+        c.strokeStyle = color;
+        c.beginPath();
+        c.roundRect(x, y, w, h, r);
+        c.stroke();
+      }
+      function ellipse(
+        x: number,
+        y: number,
+        rx: number,
+        ry: number,
+        color: string,
+        from = 0,
+        to = Math.PI * 2,
+      ) {
+        c.strokeStyle = color;
+        c.beginPath();
+        c.ellipse(x, y, rx, ry, 0, from, to);
+        c.stroke();
+      }
+      function dot(x: number, y: number, r: number, color: string) {
+        c.fillStyle = color;
+        c.beginPath();
+        c.arc(x, y, r, 0, 2 * Math.PI);
+        c.fill();
+      }
+      function curve(
+        x: number,
+        y: number,
+        kx: number,
+        ky: number,
+        lx: number,
+        ly: number,
+        ex: number,
+        ey: number,
+        color: string,
+        dash = false,
+      ) {
+        c.strokeStyle = color;
+        c.setLineDash(dash ? [3, 5] : []);
+        c.beginPath();
+        c.moveTo(x, y);
+        c.bezierCurveTo(kx, ky, lx, ly, ex, ey);
+        c.stroke();
+        c.setLineDash([]);
+        const a = Math.atan2(ey - ly, ex - lx);
+        path(
+          [
+            [ex - 7 * Math.cos(a - 0.47), ey - 7 * Math.sin(a - 0.47)],
+            [ex, ey],
+            [ex - 7 * Math.cos(a + 0.47), ey - 7 * Math.sin(a + 0.47)],
+          ],
+          color,
+        );
+      }
+      function disk(x: number, y: number, col: string) {
+        ellipse(x, y - 9, 14, 4.8, col);
+        path(
+          [
+            [x - 14, y - 9],
+            [x - 14, y + 12],
+          ],
+          col,
+        );
+        path(
+          [
+            [x + 14, y - 9],
+            [x + 14, y + 12],
+          ],
+          col,
+        );
+        [1, 12].forEach((d) => ellipse(x, y + d, 14, 4.8, col, 0, Math.PI));
+      }
+      function context(x: number, y: number) {
+        rect(x - 23, y - 14, 46, 29, 5, violet);
+        rect(x - 18, y - 9, 36, 5, 2, cyan);
+        path(
+          [
+            [x - 18, y + 1],
+            [x + 14, y + 1],
+          ],
+          muted,
+        );
+        path(
+          [
+            [x - 18, y + 7],
+            [x + 5, y + 7],
+          ],
+          violet,
+        );
+      }
+      function robot(x: number, y: number) {
+        rect(x - 25, y - 17, 50, 34, 8, ink);
+        rect(x - 30, y - 5, 5, 13, 2, muted);
+        rect(x + 25, y - 5, 5, 13, 2, muted);
+        path(
+          [
+            [x, y - 17],
+            [x, y - 25],
+          ],
+          ink,
+        );
+        ellipse(x, y - 28, 3, 3, cyan);
+        dot(x - 9, y - 2, 2, ink);
+        dot(x + 9, y - 2, 2, ink);
+        ellipse(x, y + 5, 5, 3, ink, 0, Math.PI);
+      }
+      function terminal(x: number, y: number) {
+        rect(x - 20, y - 14, 40, 28, 4, cyan);
+        path(
+          [
+            [x - 20, y - 6],
+            [x + 20, y - 6],
+          ],
+          cyan,
+        );
+        path(
+          [
+            [x - 11, y - 1],
+            [x - 6, y + 3],
+            [x - 11, y + 7],
+          ],
+          cyan,
+        );
+        path(
+          [
+            [x - 2, y + 7],
+            [x + 8, y + 7],
+          ],
+          cyan,
+        );
+      }
+      function file(x: number, y: number) {
+        path(
+          [
+            [x - 13, y + 16],
+            [x - 13, y - 16],
+            [x + 5, y - 16],
+            [x + 13, y - 8],
+            [x + 13, y + 16],
+            [x - 13, y + 16],
+          ],
+          ink,
+        );
+        path(
+          [
+            [x + 5, y - 16],
+            [x + 5, y - 8],
+            [x + 13, y - 8],
+          ],
+          ink,
+        );
+        path(
+          [
+            [x - 7, y],
+            [x + 7, y],
+          ],
+          muted,
+        );
+        path(
+          [
+            [x - 7, y + 6],
+            [x + 4, y + 6],
+          ],
+          muted,
+        );
+      }
+      function lock(x: number, y: number) {
+        rect(x - 12, y - 1, 24, 18, 4, coral);
+        ellipse(x, y - 1, 7, 10, coral, Math.PI, 2 * Math.PI);
+        dot(x, y + 7, 2, coral);
+      }
+      function outcome(x: number, y: number, pass: boolean) {
+        const col = pass ? green : coral;
+        c.fillStyle = bg;
+        c.beginPath();
+        c.arc(x, y, 13, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = pass ? 'rgba(158, 210, 173, 0.12)' : 'rgba(241, 162, 141, 0.10)';
+        c.fill();
+        ellipse(x, y, 12, 12, col);
+        if (pass)
+          path(
+            [
+              [x - 4, y],
+              [x - 1, y + 3],
+              [x + 5, y - 4],
+            ],
+            col,
+          );
+        else {
+          path(
+            [
+              [x - 3, y - 3],
+              [x + 3, y + 3],
+            ],
+            col,
+          );
+          path(
+            [
+              [x + 3, y - 3],
+              [x - 3, y + 3],
+            ],
+            col,
+          );
+        }
+      }
+      const center = (s: string, x: number, y: number, rest: LabelStyle = {}) =>
+        text(s, x, y, { align: 'center', ...rest });
+
+      if (!phone) {
+        text('Same job, fresh copy', 24, 25, { strong: true });
+        disk(48, 65, muted);
+        disk(142, 65, cyan);
+        curve(67, 65, 86, 65, 104, 65, 122, 65, cyan);
+        center('Old driver', 48, 100, { color: muted, size: 12 });
+        center('New driver', 142, 100, { color: muted, size: 12 });
+        text('Starting context', 24, 145, { strong: true });
+        context(50, 176);
+        text('Notes, logs, or earlier work', 24, 209, { color: muted, size: 12 });
+        curve(162, 66, 205, 66, 183, 110, 226, 114, cyan);
+        curve(84, 176, 193, 176, 205, 142, 226, 136, violet);
+        robot(265, 124);
+        center('Agent edits the app', 265, 168, { strong: true });
+        curve(297, 107, 336, 85, 377, 68, 424, 68, cyan);
+        terminal(454, 68);
+        text('Visible tests', 491, 54, { strong: true });
+        text('While the agent works', 491, 77, { color: muted, size: 12 });
+        text('Connects on the first try', 491, 98, { color: green, size: 13 });
+        text('Works either way', 491, 117, { color: muted, size: 12 });
+        curve(427, 97, 371, 119, 355, 144, 302, 136, cyan, true);
+        curve(297, 146, 350, 145, 350, 195, 412, 195, ink);
+        file(440, 195);
+        center('Final code', 440, 226, { size: 12, color: muted });
+        curve(460, 195, 489, 195, 519, 195, 548, 195, ink);
+        lock(571, 194);
+        text('Hidden test', 595, 185, { strong: true });
+        text('After the agent stops', 595, 210, { color: muted, size: 12 });
+
+        path(
+          [
+            [571, 218],
+            [571, 257],
+            [24, 257],
+          ],
+          grid,
+        );
+        text('The first two attempts are set to fail', 24, 277, { strong: true });
+        const xs = [287, 455, 624];
+        text('Code retries', 24, 325, { strong: true });
+        text('Code stops after one try', 24, 396, { strong: true });
+        path(
+          [
+            [xs[0] + 12, 325],
+            [xs[2] - 12, 325],
+          ],
+          grid,
+        );
+        xs.forEach((x, i) => {
+          outcome(x, 325, i === 2);
+          center(['First try fails', 'Second try fails', 'Third try connects'][i], x, 350, {
+            size: 13,
+            color: i === 2 ? green : coral,
+          });
+        });
+        outcome(xs[0], 396, false);
+        text('Request fails on the first try', 311, 396, { color: coral, size: 13 });
+      } else {
+        center('Same job, fresh copy', 82, 24, { strong: true, size: 13 });
+        disk(55, 58, muted);
+        disk(110, 58, cyan);
+        curve(72, 58, 80, 58, 86, 58, 93, 58, cyan);
+        center('Switch drivers', 82, 91, { color: muted, size: 12 });
+
+        center('Starting context', 253, 24, { strong: true, size: 13 });
+        context(253, 58);
+        center('Notes, logs, or', 253, 88, { color: muted, size: 12 });
+        center('earlier work', 253, 104, { color: muted, size: 12 });
+
+        curve(91, 107, 99, 133, 130, 124, 145, 144, cyan);
+        curve(251, 117, 238, 135, 210, 124, 195, 144, violet);
+        robot(171, 158);
+        center('Agent edits the app', 171, 197, { strong: true, size: 13 });
+        curve(140, 174, 108, 184, 90, 198, 84, 220, cyan);
+        curve(68, 220, 75, 204, 98, 184, 139, 158, cyan, true);
+        terminal(78, 241);
+        center('Visible tests', 78, 270, { strong: true, size: 13 });
+        center('While the agent works', 78, 290, { color: muted, size: 11 });
+        center('Connects on the first try', 78, 310, { color: green, size: 12 });
+        center('Works either way', 78, 330, { color: muted, size: 12 });
+
+        curve(202, 174, 233, 186, 249, 199, 254, 220, ink);
+        file(256, 242);
+        center('Final code', 256, 270, { size: 12, color: muted });
+        curve(256, 279, 256, 285, 256, 293, 256, 301, ink);
+        lock(256, 316);
+        center('Hidden test', 256, 350, { strong: true, size: 13 });
+        center('After the agent stops', 256, 369, { color: muted, size: 12 });
+        path(
+          [
+            [256, 380],
+            [256, 396],
+            [15, 396],
+          ],
+          grid,
+        );
+
+        text('The first two attempts are set to fail', 15, 420, { strong: true, size: 13 });
+        text('Code retries', 15, 451, { strong: true, size: 13 });
+        const xs = [47, 166, 286];
+        path(
+          [
+            [xs[0] + 12, 482],
+            [xs[2] - 12, 482],
+          ],
+          grid,
+        );
+        xs.forEach((x, i) => {
+          outcome(x, 482, i === 2);
+          center(['First try fails', 'Second try fails', 'Third try connects'][i], x, 506, {
+            size: 11,
+            color: i === 2 ? green : coral,
+          });
+        });
+        text('Code stops after one try', 15, 542, { strong: true, size: 13 });
+        outcome(47, 569, false);
+        text('Request fails on the first try', 71, 569, { color: coral, size: 12 });
+      }
+    }
+    new ResizeObserver(draw).observe(canvas);
+    draw();
+  });
+</script>
+
+<style>
+  .eval-method-diagram {
+    container-type: inline-size;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 720 / 448;
+  }
+
+  canvas[hidden] {
+    display: none;
+  }
+
+  @container (max-width: 550px) {
+    canvas {
+      aspect-ratio: 342 / 606;
+    }
+  }
+</style>

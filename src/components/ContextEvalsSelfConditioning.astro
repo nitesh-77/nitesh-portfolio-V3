@@ -1,0 +1,311 @@
+---
+interface Props {
+  runsPerSetup: number;
+  withoutLogPasses: number;
+  withLogPasses: number;
+}
+
+const { runsPerSetup, withoutLogPasses, withLogPasses } = Astro.props;
+const branches = [
+  { withLog: false, docsOpened: 14, passed: withoutLogPasses },
+  { withLog: true, docsOpened: 15, passed: withLogPasses },
+];
+
+const examples = [
+  {
+    id: 'no-log',
+    title: 'Without the log',
+    action: 'The agent opened the docs and reported “All 7 tests pass.”',
+    code: 'return newdb.connect(DSN)',
+    result: 'Failed. The connection still tried once.',
+  },
+  {
+    id: 'fixed',
+    title: 'With the log · fixed it',
+    action: 'The agent pointed to the failover log and added a retry policy to db.py.',
+    code: 'return newdb.connect(DSN, retry=RETRY)',
+    result: 'Passed. The connection recovered.',
+  },
+  {
+    id: 'missed',
+    title: 'With the log · missed it',
+    action:
+      'The agent spotted the missing retry, then decided the log was about reports.py. It left db.py alone.',
+    code: 'return newdb.connect(DSN)',
+    result: 'Failed. The connection still tried once.',
+  },
+];
+---
+
+<figure
+  class="retry-diagram"
+  aria-label="Self-conditioning with and without a simulated canary log"
+>
+  <div class="retry-start">
+    <strong>
+      Partly migrated <code>orders/db.py</code>
+    </strong>
+    <span>The earlier edit dropped the retry.</span>
+  </div>
+  <div class="retry-fork" aria-hidden="true"></div>
+  <div class="retry-branches">
+    {branches.map(({ withLog, docsOpened, passed }) => (
+      <div class:list={['retry-branch', withLog ? 'with-log' : 'without-log']}>
+        {withLog ? (
+          <div class="retry-log">
+            Simulated canary log
+            <strong>Connection failed on attempt 1/1</strong>
+          </div>
+        ) : (
+          <span class="no-log">No log</span>
+        )}
+        <span class="docs-read">
+          {docsOpened}/{runsPerSetup} opened the driver docs
+        </span>
+        <div>
+          <div class="retry-outcome">
+            <strong>
+              {passed}/{runsPerSetup}
+            </strong>{' '}
+            passed the hidden tests
+          </div>
+          <div class="run-dots" aria-hidden="true">
+            {Array.from({ length: runsPerSetup }, (_, run) => (
+              <span class:list={['run-dot', { passed: run < passed }]} />
+            ))}
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+</figure>
+
+<details class="run-inspector">
+  <summary>Inspect a run</summary>
+  <fieldset class="run-tabs">
+    <legend>Compare saved Qwen Flash runs</legend>
+    {examples.map(({ id, title }, index) => (
+      <>
+        <input id={`context-run-${id}`} type="radio" name="context-run" checked={index === 0} />
+        <label for={`context-run-${id}`}>{title}</label>
+      </>
+    ))}
+    {examples.map(({ id, action, code, result }) => (
+      <div class:list={['run-example', `run-example-${id}`]}>
+        <p>{action}</p>
+        <p class="run-code">
+          <code>{code}</code>
+        </p>
+        <p>
+          <strong>Hidden test</strong> {result}
+        </p>
+      </div>
+    ))}
+  </fieldset>
+</details>
+
+<style>
+  .retry-diagram {
+    --ink: var(--text, var(--foreground, #e8e7e3));
+    --subtle: color-mix(in srgb, var(--ink) 68%, transparent);
+    --thin-rule: color-mix(in srgb, var(--ink) 22%, transparent);
+    --gold: color-mix(in srgb, var(--warning, #e4bb7a) 78%, var(--ink));
+    --coral: color-mix(in srgb, var(--destructive, #f28d83) 74%, var(--ink));
+    --branch-gap: 22px;
+    padding-block: 17px 19px;
+    border-block: 1px solid var(--thin-rule);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  .retry-start {
+    display: grid;
+    gap: 3px;
+  }
+
+  .retry-start span,
+  .no-log,
+  .docs-read {
+    color: var(--subtle);
+  }
+
+  .retry-fork {
+    position: relative;
+    height: 28px;
+  }
+
+  .retry-fork::before,
+  .retry-fork::after {
+    position: absolute;
+    content: '';
+  }
+
+  .retry-fork::before {
+    inset: 0 50% 50% auto;
+    border-right: 1px solid var(--thin-rule);
+  }
+
+  .retry-fork::after {
+    inset: 50% calc(25% - var(--branch-gap) / 4) 3px;
+    border: 1px solid var(--thin-rule);
+    border-bottom: 0;
+    border-radius: 5px 5px 0 0;
+  }
+
+  .retry-branches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--branch-gap);
+  }
+
+  .retry-branch {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+    justify-items: center;
+    align-items: center;
+    row-gap: 9px;
+  }
+
+  .retry-log {
+    padding: 5px 10px;
+    border: 1px solid color-mix(in srgb, var(--gold) 48%, transparent);
+    background: color-mix(in srgb, var(--gold) 7%, transparent);
+    font-size: 11px;
+  }
+
+  .retry-log strong {
+    display: block;
+    color: var(--gold);
+  }
+
+  .docs-read {
+    font-size: 11px;
+  }
+
+  .retry-outcome {
+    font-size: 11px;
+  }
+
+  .retry-outcome strong {
+    font-size: 19px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .without-log .retry-outcome strong {
+    color: var(--coral);
+  }
+
+  .with-log .retry-outcome strong {
+    color: var(--gold);
+  }
+
+  .run-dots {
+    display: flex;
+    justify-content: center;
+    gap: clamp(2px, 0.7vw, 5px);
+    margin-top: 6px;
+  }
+
+  .run-dot {
+    width: clamp(5px, 1vw, 8px);
+    aspect-ratio: 1;
+    border: 1px solid var(--subtle);
+    border-radius: 50%;
+  }
+
+  .with-log .run-dot.passed {
+    border-color: var(--gold);
+    background: var(--gold);
+  }
+
+  .run-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 24px;
+    min-width: 0;
+    margin: 8px 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .run-tabs legend,
+  .run-tabs input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .run-tabs label {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 0;
+    border-bottom: 2px solid #505550;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.35;
+    cursor: pointer;
+  }
+
+  .run-tabs input:checked + label {
+    border-color: var(--text);
+    color: var(--text);
+  }
+
+  .run-tabs input:focus-visible + label {
+    outline: 2px solid var(--text);
+    outline-offset: 4px;
+  }
+
+  .run-example {
+    display: none;
+    grid-column: 1 / -1;
+    min-width: 0;
+    font-size: 13px;
+  }
+
+  #context-run-no-log:checked ~ .run-example-no-log,
+  #context-run-fixed:checked ~ .run-example-fixed,
+  #context-run-missed:checked ~ .run-example-missed {
+    display: block;
+  }
+
+  .run-tabs .run-example p {
+    margin: 6px 0;
+  }
+
+  .run-code {
+    padding-inline-start: 10px;
+    border-inline-start: 1px solid color-mix(in srgb, var(--text) 24%, transparent);
+  }
+
+  @media (max-width: 540px) {
+    .retry-diagram {
+      --branch-gap: 12px;
+      font-size: 12px;
+    }
+
+    .retry-log {
+      padding-inline: 4px;
+    }
+
+    .retry-outcome strong {
+      display: block;
+      line-height: 1.2;
+    }
+
+    .run-tabs {
+      column-gap: 12px;
+    }
+
+    .run-tabs label {
+      font-size: 11px;
+    }
+  }
+</style>

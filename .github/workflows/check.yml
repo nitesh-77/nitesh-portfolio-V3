@@ -3,13 +3,14 @@ name: Check portfolio
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: portfolio-checks
+  group: portfolio-checks-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -25,3 +26,5 @@ jobs:
       - run: npm run format:check
       - run: npm run check
       - run: npm run build
+      - run: npx playwright install --with-deps --no-shell chromium
+      - run: npm run test:browser

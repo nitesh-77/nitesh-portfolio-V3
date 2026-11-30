@@ -1,5 +1,6 @@
 ---
 import { href } from '../lib/href';
+import ProjectFigureViewer from './ProjectFigureViewer.astro';
 
 const nodes = [
   {
@@ -165,8 +166,7 @@ const examples = [
         <figure data-example-panel={example.id} id={`example-${example.id}`}>
           <a
             href={example.src}
-            class="screenshot-link"
-            data-expand
+            class="screenshot-link figure-link"
             aria-label={`Open full-size ${example.label.toLowerCase()} screenshot`}
           >
             <img
@@ -190,12 +190,7 @@ const examples = [
       original pages.
     </p>
   </section>
-  <dialog aria-label="Full-size application screenshot" data-image-dialog>
-    <form method="dialog">
-      <button type="submit">Close ×</button>
-    </form>
-    <img data-dialog-image alt="" />
-  </dialog>
+  <ProjectFigureViewer variant="screenshot" />
 </article>
 
 <script>
@@ -359,31 +354,6 @@ const examples = [
     }
     for (const element of page.querySelectorAll<HTMLElement>('[data-enhanced-only]'))
       element.hidden = false;
-    const dialog = page.querySelector<HTMLDialogElement>('[data-image-dialog]');
-    const dialogImage = page.querySelector<HTMLImageElement>('[data-dialog-image]');
-    if (dialog && dialogImage && typeof dialog.showModal === 'function') {
-      for (const link of page.querySelectorAll<HTMLAnchorElement>('[data-expand]')) {
-        link.addEventListener('click', (event) => {
-          const image = link.querySelector('img');
-          if (!image || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-          event.preventDefault();
-          dialogImage.src = link.href;
-          dialogImage.alt = image.alt;
-          dialog.showModal();
-        });
-      }
-      dialog.addEventListener('click', (event) => {
-        if (event.target !== dialog) return;
-        const bounds = dialog.getBoundingClientRect();
-        if (
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-        )
-          dialog.close();
-      });
-    }
     if (graph && context) {
       new ResizeObserver(drawConnections).observe(graph);
       void document.fonts.ready.then(drawConnections);
@@ -653,37 +623,6 @@ const examples = [
   }
   figcaption {
     margin-top: 12px;
-    color: #969d96;
-    font-size: 11px;
-    line-height: 1.6;
-  }
-  dialog {
-    width: min(92vw, 760px);
-    max-height: 94dvh;
-    padding: 16px;
-    border: 1px solid #555b55;
-    background: var(--background);
-    color: var(--text);
-  }
-  dialog::backdrop {
-    background: #000b;
-  }
-  dialog form {
-    position: sticky;
-    top: 0;
-    display: flex;
-    justify-content: flex-end;
-    background: var(--background);
-    padding-bottom: 10px;
-  }
-  dialog button {
-    min-height: 44px;
-    padding: 8px;
-    font-size: 13px;
-  }
-  dialog img {
-    width: 100%;
-    height: auto;
   }
   @media (prefers-reduced-motion: reduce) {
     .material {
@@ -702,15 +641,11 @@ const examples = [
       margin: 34px 0 36px;
     }
     h1 {
-      font-size: clamp(31px, 7vw, 45px);
       margin-bottom: 16px;
     }
     .intro {
       font-size: 24px;
       line-height: 1.4;
-    }
-    h2 {
-      font-size: 21px;
     }
     .workflow-heading {
       display: block;

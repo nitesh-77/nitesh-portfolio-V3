@@ -112,15 +112,12 @@ def export(source, output):
         "rankControl": {"rank": 128, "parameters": 20075008, "largestJump": jump(rank), "finalAgreement": rank["layers"]["27"]["agreement"]},
         "generation": {key: summary[key] for key in ("sample_size", "scoring", "deepseek", "qwen", "paired_outcomes", "qwen_minus_deepseek_question_bootstrap_95_interval")},
         "response": response, "provenance": {"sourceDirectory": "results/mi300x-bf16-256", "sha256": provenance}}
-    data_dir = output / "src/data"
     media_dir = output / "public/media/layer-probing"
-    data_dir.mkdir(parents=True, exist_ok=True)
     media_dir.mkdir(parents=True, exist_ok=True)
     for name in PLOTS:
         shutil.copyfile(source / name, media_dir / name)
         provenance[name] = hashlib.sha256((source / name).read_bytes()).hexdigest()
     serialized = json.dumps(evidence, separators=(",", ":"), ensure_ascii=False) + "\n"
-    (data_dir / "layer-probing.json").write_text(serialized)
     (media_dir / "evidence.json").write_text(serialized)
     print(f"Exported 56 layer measurements, audited response pair, and {len(PLOTS)} unchanged plots.")
 

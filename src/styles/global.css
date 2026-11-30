@@ -94,6 +94,27 @@ video {
   outline-offset: 6px;
 }
 
+.visual-project figcaption {
+  color: var(--muted);
+  font:
+    400 13px/1.75 'Fira Mono',
+    monospace;
+}
+
+@media (max-width: 760px) {
+  .visual-project {
+    --project-mobile-section-size: 28px;
+  }
+  .visual-project article h1 {
+    font-size: 35.2px;
+  }
+  .visual-project article h2 {
+    font-size: var(--project-mobile-section-size);
+    font-weight: 700;
+    line-height: 1.15;
+  }
+}
+
 .homepage {
   padding: 64px 32px 110px;
 }
@@ -142,14 +163,12 @@ video {
 }
 .contacts a,
 .back-link,
-.detail-links a,
-.blog-list a {
+.detail-links a {
   color: var(--text);
 }
 .contacts a:hover,
 .back-link:hover,
-.detail-links a:hover,
-.blog-list a:hover {
+.detail-links a:hover {
   color: var(--text);
 }
 .contacts .blogs-link {
@@ -393,18 +412,6 @@ video {
 .prose pre {
   overflow-x: auto;
   padding: 16px;
-}
-.blog-list {
-  padding: 0;
-  list-style: none;
-}
-.blog-list li {
-  margin-top: 38px;
-}
-.blog-list h2 {
-  margin-bottom: 8px;
-  font-size: 24px;
-  font-weight: 400;
 }
 .detail-page time {
   color: var(--muted);

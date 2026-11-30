@@ -272,22 +272,17 @@ export function createResidualScene(canvas: HTMLCanvasElement, onSelect: (layer:
     positionLabels();
   }
   render();
-  setTheme('dark');
-  function setTheme(theme: 'light' | 'dark') {
-    const isDark = theme === 'dark';
-    metal.color.set(isDark ? 0x526070 : 0x7890ad);
-    frozenMaterial.color.set(isDark ? 0x687582 : 0x7185a0);
-    selectedMaterial.color.set(isDark ? 0x7cceef : 0x3569d4);
-    stream.color.copy(selectedMaterial.color);
-    pathMaterial.color.copy(selectedMaterial.color);
-    residualMaterial.color.copy(selectedMaterial.color);
-    probeMaterial.color.set(isDark ? 0xe5a28f : 0xc66d60);
-    renderer.toneMappingExposure = isDark ? 1.1 : 1.35;
-  }
+  metal.color.set(0x526070);
+  frozenMaterial.color.set(0x687582);
+  selectedMaterial.color.set(0x7cceef);
+  stream.color.copy(selectedMaterial.color);
+  pathMaterial.color.copy(selectedMaterial.color);
+  residualMaterial.color.copy(selectedMaterial.color);
+  probeMaterial.color.set(0xe5a28f);
+  renderer.toneMappingExposure = 1.1;
   return {
     select,
     reset,
-    setTheme,
     dispose() {
       cancelAnimationFrame(frameId);
       events.abort();

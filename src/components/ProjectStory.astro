@@ -1,8 +1,9 @@
 ---
 import { href } from '../lib/href';
+import ProjectFigureViewer from './ProjectFigureViewer.astro';
 
 interface Props {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description: string;
   repository: string;
@@ -43,42 +44,13 @@ const { eyebrow, title, description, repository, weightsUrl } = Astro.props;
   <header class="story-header">
     <h1>{title}</h1>
     <p class="story-description">{description}</p>
-    <p class="story-context">{eyebrow}</p>
+    {eyebrow && <p class="story-context">{eyebrow}</p>}
   </header>
   <div class="story-content">
     <slot />
   </div>
-  <dialog class="figure-dialog" aria-label="Expanded project figure">
-    <button class="close-figure" type="button">
-      Close figure ×
-    </button>
-    <div class="expanded-image" tabindex="0">
-      <img alt="" />
-    </div>
-  </dialog>
+  <ProjectFigureViewer />
 </article>
-
-<script>
-  document.querySelectorAll<HTMLElement>('.project-story').forEach((story) => {
-    const dialog = story.querySelector<HTMLDialogElement>('.figure-dialog');
-    const enlarged = dialog?.querySelector<HTMLImageElement>('img');
-    if (!dialog || !enlarged) return;
-    story.querySelectorAll<HTMLAnchorElement>('.figure-link').forEach((link) => {
-      link.addEventListener('click', (event) => {
-        const original = link.querySelector<HTMLImageElement>('img');
-        if (!original || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        enlarged.src = link.href;
-        enlarged.alt = original.alt;
-        dialog.showModal();
-      });
-    });
-    dialog.querySelector('button')?.addEventListener('click', () => dialog.close());
-    dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) dialog.close();
-    });
-  });
-</script>
 
 <style>
   .project-story {
@@ -184,43 +156,11 @@ const { eyebrow, title, description, repository, weightsUrl } = Astro.props;
     color: var(--text);
     font-size: var(--story-body-size);
   }
-  .figure-dialog {
-    width: min(1280px, 96vw);
-    max-width: 96vw;
-    max-height: 90vh;
-    padding: 20px;
-    background: var(--background);
-    color: var(--text);
-    border: 1px solid #68706c;
-  }
-  .figure-dialog::backdrop {
-    background: rgb(0 0 0 / 80%);
-  }
-  .close-figure {
-    display: block;
-    margin: 0 0 20px auto;
-    padding: 8px 12px;
-    border: 1px solid #68706c;
-    background: var(--background);
-    color: var(--text);
-    font-family: 'Fira Mono', monospace;
-    cursor: pointer;
-  }
-  .expanded-image {
-    overflow: auto;
-    max-height: 72vh;
-  }
-  .expanded-image img {
-    width: max(800px, 100%);
-    max-width: none;
-    height: auto;
-  }
-
   .story-content :global(h2) {
     max-width: 760px;
     margin: 0 auto 20px;
     font-family: var(--sans);
-    font-size: 36px;
+    font-size: var(--project-mobile-section-size, 36px);
     font-style: normal;
     font-weight: 700;
     line-height: 1.15;
@@ -277,9 +217,6 @@ const { eyebrow, title, description, repository, weightsUrl } = Astro.props;
   .story-content :global(figcaption) {
     max-width: 760px;
     margin: 14px auto 0;
-    color: var(--muted);
-    font-size: var(--story-body-size);
-    line-height: 1.65;
   }
 
   @media (max-width: 700px) {
@@ -296,16 +233,12 @@ const { eyebrow, title, description, repository, weightsUrl } = Astro.props;
     }
     h1 {
       margin-bottom: 14px;
-      font-size: 35.2px;
     }
     .story-description {
       font-size: 22px;
     }
     .story-context {
       font-size: 12px;
-    }
-    .story-content :global(h2) {
-      font-size: 28px;
     }
     .story-content :global(.story-section) {
       margin-top: 76px;

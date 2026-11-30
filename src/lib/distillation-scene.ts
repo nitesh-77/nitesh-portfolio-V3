@@ -13,13 +13,11 @@ type Layout = {
   output: number;
 };
 export interface SceneController {
-  readonly progress: number;
-  readonly mode: PlaybackMode;
   dispose(): void;
 }
 export function createDistillationScene(host: HTMLElement): SceneController {
   const canvasElement = host.querySelector('[data-scene]');
-  const sliderElement = host.querySelector('[data-progress]');
+  const sliderElement = host.querySelector('input[data-progress]');
   const playElement = host.querySelector('[data-play]');
   const resetElement = host.querySelector('[data-reset]');
   const phaseElement = host.querySelector('[data-phase]');
@@ -86,7 +84,7 @@ export function createDistillationScene(host: HTMLElement): SceneController {
     x = clamp(x);
     return x * x * (3 - 2 * x);
   };
-  let progress = 0,
+  let progress = clamp(Number(slider.value)),
     mode: PlaybackMode = 'paused',
     previous = 0,
     raf = 0;
@@ -639,13 +637,5 @@ export function createDistillationScene(host: HTMLElement): SceneController {
   slider.disabled = false;
   play.disabled = false;
   resetButton.disabled = false;
-  return {
-    get progress() {
-      return progress;
-    },
-    get mode() {
-      return mode;
-    },
-    dispose,
-  };
+  return { dispose };
 }

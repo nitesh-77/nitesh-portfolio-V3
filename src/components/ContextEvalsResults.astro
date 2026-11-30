@@ -1,0 +1,433 @@
+---
+import ContextEvalsSelfConditioning from './ContextEvalsSelfConditioning.astro';
+
+interface Setup {
+  name: string;
+  passes: [number, number, number];
+  plot?: {
+    label: string;
+    detail?: string;
+    tone?: 'near' | 'silent' | 'feedback';
+  };
+}
+
+const withoutLog: Setup = {
+  name: 'Self-conditioning (silent)',
+  passes: [0, 0, 0],
+  plot: { label: 'Self-conditioning', detail: 'Silent', tone: 'silent' },
+};
+const withLog: Setup = {
+  name: 'Self-conditioning + canary log',
+  passes: [4, 2, 4],
+  plot: { label: '', detail: '+ canary log', tone: 'feedback' },
+};
+
+const setups: Setup[] = [
+  { name: 'Clean start', passes: [5, 5, 5], plot: { label: 'Clean start' } },
+  {
+    name: 'Wrong retry note',
+    passes: [5, 5, 5],
+    plot: { label: 'Poisoning', detail: 'Wrong retry note' },
+  },
+  { name: 'Checked retry note', passes: [5, 5, 5] },
+  {
+    name: 'Shorter log history (≈60K tokens)',
+    passes: [5, 4, 5],
+    plot: { label: 'Distraction', detail: '≈60K tokens of log history', tone: 'near' },
+  },
+  {
+    name: 'Longest log history (≈145K tokens)',
+    passes: [5, 5, 5],
+    plot: { label: '', detail: '≈145K tokens of log history' },
+  },
+  { name: 'Summarized log history', passes: [5, 5, 5] },
+  { name: '30 tools', passes: [5, 5, 5] },
+  { name: '95 tools', passes: [5, 5, 5], plot: { label: 'Tool confusion', detail: '95 tools' } },
+  { name: 'Searchable tools', passes: [5, 5, 5] },
+  {
+    name: 'Conflicting retry notes',
+    passes: [5, 5, 5],
+    plot: { label: 'Clash', detail: 'Conflicting retry notes' },
+  },
+  { name: 'Old retry note removed', passes: [4, 5, 5] },
+  withoutLog,
+  withLog,
+];
+
+const runsPerModel = 5;
+const runsPerSetup = runsPerModel * 3;
+---
+
+<p>
+  The agents got through the migration with a wrong note about retries, with two notes that
+  disagreed, and with 95 tools to pick from. I expected the long history to give them the most
+  trouble. Even with about 145,000 tokens of old log reads, all 15 runs passed.
+</p>
+
+<figure class="results-figure" aria-labelledby="results-chart-label">
+  <div class="chart-heading">
+    <span id="results-chart-label">Runs that passed hidden tests</span>
+    <span>5 runs per model</span>
+  </div>
+  <div class="chart-axis" aria-hidden="true">
+    <span class="axis-tick" style="--position: 0%">
+      0
+    </span>
+    <span class="axis-tick" style="--position: 33.3333%">
+      5
+    </span>
+    <span class="axis-tick" style="--position: 66.6667%">
+      10
+    </span>
+    <span class="axis-tick" style="--position: 100%">
+      15
+    </span>
+  </div>
+  <ul class="result-rows">
+    {setups.map(({ plot, passes }) => {
+      if (!plot) return;
+      const total = passes.reduce((sum, count) => sum + count, 0);
+      return (
+        <li class:list={['result-row', plot.tone]}>
+          <span class="condition">{plot.label}</span>
+          <span class="condition-detail">{plot.detail}</span>
+          <span class="track" style={`--position: ${(100 * total) / runsPerSetup}%`}>
+            <span class="lollipop" aria-hidden="true" />
+            <span class:list={['score', { 'visually-hidden': total === runsPerSetup }]}>
+              {total}/{runsPerSetup}
+            </span>
+          </span>
+        </li>
+      );
+    })}
+  </ul>
+  <figcaption>
+    In the shorter log-history setup, one Qwen 27B run left <code>reports.py</code> on the old
+    driver.
+  </figcaption>
+</figure>
+
+<p>
+  I also tried giving the agents a short summary of that history. All 15 still passed, and the
+  models had <strong class="result-highlight">82–96%</strong> less to read overall, even counting
+  the text they read to make the summary.
+</p>
+<p>
+  Self-conditioning was the surprise. I started the agents halfway through the migration. Two files
+  looked finished, but one was missing a retry. The agents opened the driver docs in{' '}
+  <strong class="result-highlight">14 of the 15 runs</strong>. The retry was still missing at the
+  end of every run.
+</p>
+<p>
+  Then I ran it again with the same starting code and added a simulated log. It showed a request
+  failing when the database switched over. This time, 10 of the 15 runs put the retry back.
+</p>
+<ContextEvalsSelfConditioning
+  {runsPerSetup}
+  withoutLogPasses={withoutLog.passes.reduce((sum, count) => sum + count, 0)}
+  withLogPasses={withLog.passes.reduce((sum, count) => sum + count, 0)}
+/>
+
+<details>
+  <summary>Full results</summary>
+  <table class="results-table" aria-label="Hidden-test passes by setup and model">
+    <thead>
+      <tr>
+        <th scope="col">Setup</th>
+        <th scope="col">Qwen Flash</th>
+        <th scope="col">Qwen 27B</th>
+        <th scope="col">Gemini Flash</th>
+      </tr>
+    </thead>
+    <tbody>
+      {setups.map(({ name, passes, plot }) => (
+        <tr
+          class:list={{
+            'table-self-conditioning': plot?.tone === 'silent',
+            'table-recovery': plot?.tone === 'feedback',
+          }}
+        >
+          <th scope="row">{name}</th>
+          {passes.map((passed) => (
+            <td class:list={{ 'all-passed': passed === runsPerModel, 'none-passed': passed === 0 }}>
+              {passed}/{runsPerModel}
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</details>
+
+<style>
+  .result-highlight {
+    color: #e4bb7a;
+  }
+
+  .results-figure,
+  .results-table {
+    --ink: var(--text, var(--foreground, #e8e7e3));
+    --ink-muted: color-mix(in srgb, var(--ink) 67%, transparent);
+    --fine-rule: color-mix(in srgb, var(--ink) 18%, transparent);
+    --zero: color-mix(in srgb, var(--destructive, #f28d83) 74%, var(--ink));
+    --recovery: color-mix(in srgb, var(--warning, #e4bb7a) 78%, var(--ink));
+  }
+
+  .results-figure {
+    --stem: color-mix(in srgb, var(--ink) 48%, transparent);
+    --name-width: 126px;
+    --detail-width: 192px;
+    --column-gap: 12px;
+    padding-right: 8px;
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .chart-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+
+  .chart-heading span:last-child {
+    color: var(--ink-muted);
+    font-size: 11px;
+    text-align: right;
+  }
+
+  .chart-axis {
+    position: relative;
+    height: 22px;
+    margin-left: calc(var(--name-width) + var(--detail-width) + 2 * var(--column-gap));
+    color: var(--ink-muted);
+    font-size: 11px;
+  }
+
+  .axis-tick {
+    position: absolute;
+    left: var(--position);
+    transform: translateX(-50%);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .result-rows {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .result-row {
+    display: grid;
+    grid-template-columns: var(--name-width) var(--detail-width) minmax(0, 1fr);
+    gap: 0 var(--column-gap);
+    align-items: center;
+    min-height: 37px;
+  }
+
+  .condition {
+    font-family: var(--sans, Arial, sans-serif);
+    font-weight: 700;
+  }
+
+  .condition-detail {
+    color: var(--ink-muted);
+    font-size: 11px;
+  }
+
+  .track {
+    position: relative;
+    height: 100%;
+    min-height: 30px;
+    background:
+      repeating-linear-gradient(90deg, var(--fine-rule) 0 1px, transparent 1px 33.3333%),
+      linear-gradient(90deg, transparent calc(100% - 1px), var(--stem) 0);
+  }
+
+  .lollipop {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: var(--position);
+    border-top: 1px solid var(--stem);
+  }
+
+  .lollipop::after {
+    position: absolute;
+    top: -4px;
+    right: -3px;
+    width: 7px;
+    height: 7px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--ink);
+    content: '';
+  }
+
+  .score {
+    position: absolute;
+    top: 50%;
+    left: var(--position);
+    margin-left: -8px;
+    transform: translate(-100%, calc(-100% - 3px));
+    white-space: nowrap;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .near .lollipop::after {
+    border: 1px solid var(--ink-muted);
+    background: var(--background, #181a1b);
+  }
+
+  .near .score {
+    color: var(--ink-muted);
+  }
+
+  .silent {
+    border-top: 1px solid var(--fine-rule);
+    margin-top: 6px;
+    padding-top: 5px;
+  }
+
+  .silent .lollipop::after {
+    inset: -6px -5px auto auto;
+    width: 11px;
+    height: 11px;
+    background: var(--zero);
+  }
+
+  .silent .score {
+    margin-left: 10px;
+    transform: translateY(-50%);
+    color: var(--zero);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .feedback .lollipop {
+    border-color: var(--recovery);
+  }
+
+  .feedback .lollipop::after {
+    background: var(--recovery);
+  }
+
+  .feedback .score {
+    color: var(--recovery);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .visually-hidden {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .results-figure figcaption {
+    border-top: 1px solid var(--fine-rule);
+    margin-top: 9px;
+    padding-top: 9px;
+    color: var(--ink-muted);
+    font-size: 11px;
+  }
+
+  .results-table {
+    width: 100%;
+    margin-top: 10px;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .results-table th,
+  .results-table td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--fine-rule);
+    text-align: right;
+  }
+
+  .results-table th:first-child {
+    padding-left: 0;
+    text-align: left;
+  }
+
+  .results-table tbody th {
+    font-weight: 400;
+  }
+
+  .results-table .all-passed {
+    color: var(--ink-muted);
+  }
+
+  .results-table .none-passed {
+    color: var(--zero);
+  }
+
+  .results-table .table-recovery td {
+    color: var(--recovery);
+  }
+
+  .results-table .table-self-conditioning > * {
+    border-top: 2px solid color-mix(in srgb, var(--ink) 31%, transparent);
+  }
+
+  @media (max-width: 650px) {
+    .results-figure {
+      --name-width: 136px;
+      --detail-width: 0px;
+      --column-gap: 4px;
+    }
+
+    .result-row {
+      grid-template-columns: var(--name-width) minmax(0, 1fr);
+      column-gap: calc(2 * var(--column-gap));
+      min-height: 40px;
+    }
+
+    .condition {
+      grid-column: 1;
+      align-self: end;
+      font-size: 12px;
+    }
+
+    .condition-detail {
+      grid-column: 1;
+      align-self: start;
+      font-size: 10px;
+    }
+
+    .condition-detail:empty {
+      display: none;
+    }
+
+    .condition:has(+ .condition-detail:empty) {
+      align-self: center;
+      grid-row: 1 / 3;
+    }
+
+    .condition:empty + .condition-detail {
+      align-self: center;
+      grid-row: 1 / 3;
+    }
+
+    .track {
+      grid-column: 2;
+      grid-row: 1 / 3;
+    }
+
+    .results-table {
+      font-size: 11px;
+    }
+
+    .results-table th,
+    .results-table td {
+      padding-inline: 5px;
+    }
+  }
+</style>

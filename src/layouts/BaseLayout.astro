@@ -7,9 +7,10 @@ import { href } from '../lib/href';
 interface Props {
   title: string;
   description: string;
+  socialImage?: string;
 }
 
-const { title, description } = Astro.props;
+const { title, description, socialImage } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
@@ -23,6 +24,15 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <link rel="icon" type="image/svg+xml" href={href('/favicon.svg')} />
     <link rel="canonical" href={canonical} />
     <title>{title}</title>
+    {socialImage && (
+      <>
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:image" content={new URL(href(socialImage), Astro.site)} />
+      </>
+    )}
   </head>
   <body>
     <a class="skip-link" href="#main">

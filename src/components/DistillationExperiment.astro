@@ -98,7 +98,13 @@ import { href } from '../lib/href';
     private observer?: IntersectionObserver;
     private controller?: SceneController;
     private generation = 0;
+    private restoreScene = (event: Event) => {
+      if (event.target === this.querySelector('[data-scene]') && this.dataset.ready === 'false') {
+        void this.mount(++this.generation);
+      }
+    };
     connectedCallback() {
+      this.addEventListener('webglcontextrestored', this.restoreScene, true);
       const generation = ++this.generation;
       this.observer = new IntersectionObserver((entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
@@ -117,6 +123,7 @@ import { href } from '../lib/href';
       }
     }
     disconnectedCallback() {
+      this.removeEventListener('webglcontextrestored', this.restoreScene, true);
       ++this.generation;
       this.observer?.disconnect();
       this.controller?.dispose();

@@ -1,0 +1,92 @@
+---
+interface Props {
+  variant?: 'screenshot';
+}
+
+const { variant } = Astro.props;
+---
+
+<dialog
+  data-project-figure-viewer
+  class:list={['figure-dialog', { screenshot: variant === 'screenshot' }]}
+  aria-label="Expanded project figure"
+>
+  <button class="close-figure" type="button">
+    Close figure ×
+  </button>
+  <div class="expanded-image" tabindex="0">
+    <img alt="" />
+  </div>
+</dialog>
+
+<script>
+  document.querySelectorAll<HTMLDialogElement>('[data-project-figure-viewer]').forEach((dialog) => {
+    const enlarged = dialog.querySelector('img');
+    const links = dialog.parentElement?.querySelectorAll<HTMLAnchorElement>('a.figure-link');
+    if (!enlarged || !links || typeof dialog.showModal !== 'function') return;
+
+    for (const link of links) {
+      link.addEventListener('click', (event) => {
+        const original = link.querySelector('img');
+        if (!original || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        enlarged.src = link.href;
+        enlarged.alt = original.alt;
+        dialog.showModal();
+      });
+    }
+    dialog.querySelector('button')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return;
+      const bounds = dialog.getBoundingClientRect();
+      if (
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom
+      )
+        dialog.close();
+    });
+  });
+</script>
+
+<style>
+  .figure-dialog {
+    width: min(1280px, 96vw);
+    max-width: 96vw;
+    max-height: 90vh;
+    padding: 20px;
+    background: var(--background);
+    color: var(--text);
+    border: 1px solid #68706c;
+  }
+  .screenshot {
+    width: min(92vw, 760px);
+    padding: 16px;
+  }
+  .screenshot .expanded-image img {
+    width: 100%;
+  }
+  .figure-dialog::backdrop {
+    background: rgb(0 0 0 / 80%);
+  }
+  .close-figure {
+    display: block;
+    margin: 0 0 20px auto;
+    padding: 8px 12px;
+    border: 1px solid #68706c;
+    background: var(--background);
+    color: var(--text);
+    font-family: 'Fira Mono', monospace;
+    cursor: pointer;
+  }
+  .expanded-image {
+    overflow: auto;
+    max-height: 72vh;
+  }
+  .expanded-image img {
+    width: max(800px, 100%);
+    max-width: none;
+    height: auto;
+  }
+</style>

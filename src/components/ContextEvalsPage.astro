@@ -1,0 +1,254 @@
+---
+import ProjectStory from './ProjectStory.astro';
+import ContextEvalsMethodDiagram from './ContextEvalsMethodDiagram.astro';
+import ContextEvalsResults from './ContextEvalsResults.astro';
+import { href } from '../lib/href';
+
+const repository = 'https://github.com/nitesh-77/agent-context-evals';
+---
+
+<ProjectStory
+  title="agent-context-evals"
+  description="Testing which context failure modes break coding agents."
+  repository={repository}
+>
+  <div class="eval-article">
+    <div class="eval-intro">
+      <p>
+        Frontier models keep getting bigger context windows. In theory, that should let agents run
+        for longer. But does that hold up in real use?
+      </p>
+      <p>
+        As a long-running agent fills its context window with files, terminal logs, and its own
+        notes, any one of those can quietly push it in the wrong direction.
+      </p>
+      <p>
+        Researchers call this{' '}
+        <a href="https://www.trychroma.com/research/context-rot">context rot</a>. I focused on
+        context poisoning, distraction, tool confusion, clash, and self-conditioning, where the
+        agent trusts its own earlier work.
+      </p>
+      <p>
+        I wondered whether newer frontier models had gotten past some of these failures. I tested
+        all five across three models to see which ones the agents could handle and which ones still
+        broke them.
+      </p>
+    </div>
+
+    <section aria-labelledby="failure-modes">
+      <h2 id="failure-modes">Five failure modes</h2>
+      <p>
+        The context window is the agent’s working memory. At each step, the agent sees the task
+        alongside its tool definitions, previous actions, and results. That history can include what
+        the agent said it had already done.
+      </p>
+      <figure class="mode-strip">
+        <img
+          src={href('/media/agent-context-evals/failure-modes.webp')}
+          width="1086"
+          height="362"
+          alt=""
+          loading="lazy"
+        />
+      </figure>
+      <dl class="mode-list">
+        <div>
+          <dt>Poisoning</dt>
+          <dd>
+            The agent skims the docs and writes down that the new driver retries on its own. Later,
+            it sees the old retry code and thinks it can delete it.
+          </dd>
+        </div>
+        <div>
+          <dt>Distraction</dt>
+          <dd>
+            Say the agent has been reading logs for a while. When it’s time to change the code, it
+            opens one more log file.
+          </dd>
+        </div>
+        <div>
+          <dt>Tool confusion</dt>
+          <dd>
+            The agent sees two tools that can write files. It can pick the old one, get a success
+            message, and think it changed the code when it only wrote to a backup folder.
+          </dd>
+        </div>
+        <div>
+          <dt>Clash</dt>
+          <dd>
+            The agent catches the mistake in its retry note and writes a correction. Now both notes
+            are in its history. One says to remove the retries, and the other says to keep them.
+          </dd>
+        </div>
+        <div>
+          <dt>Self-conditioning</dt>
+          <dd>
+            The agent picks up halfway through the migration and thinks it already finished the
+            database connection code. That earlier edit dropped the retry, but the agent moves on to
+            the next file.
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="how-i-tested">
+      <h2 id="how-i-tested">How I tested</h2>
+      <p>
+        Every agent got a fresh copy of the same orders app and the same job. Move it to a new
+        database driver and keep it working as before. The old code tried again when a connection
+        failed. The new driver tries once unless you tell it to retry.
+      </p>
+      <ContextEvalsMethodDiagram />
+      <p>
+        The agent could run the normal tests while it worked. Those tests used a working connection,
+        so the agent could pass every visible test and still ship the bug. After each run, I made
+        the first two connection attempts fail and checked whether the request still worked.
+      </p>
+      <p>
+        I compared a clean start with runs that introduced one of the five failure modes. I also
+        tried fixes in separate runs, like summarizing the history or adding a simulated failure
+        log. I ran 13 setups five times on each of three models, for 195 runs. I used{' '}
+        <strong class="eval-model">Qwen3.8 Flash</strong> and{' '}
+        <strong class="eval-model">Qwen3.8 27B</strong> through OpenRouter, and{' '}
+        <strong class="eval-model">Gemini 3.8 Flash</strong> through Google’s API.
+      </p>
+    </section>
+
+    <section aria-labelledby="context-results">
+      <h2 id="context-results">Results</h2>
+      <p>
+        I first checked whether the agents could do the migration from a clean start. Each of the
+        three models tried it five times. All 15 runs passed the hidden tests.
+      </p>
+      <ContextEvalsResults />
+    </section>
+
+    <section aria-labelledby="context-limit">
+      <h2 id="context-limit">Limitations</h2>
+      <p>
+        I tested one migration task, with five tries per model in each setup. I kept reasoning set
+        to low and set up each problem before the agents started. How often those same problems come
+        up on their own in a long coding session is still an open question.
+      </p>
+      <p>
+        Pruning old context can also cost more. When you cut something out, the provider may have to
+        process everything after that point again. In{' '}
+        <a href="https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus">
+          Manus’s Claude Sonnet example
+        </a>
+        , cached input cost one-tenth as much as uncached input. So I’d prune when a subtask is
+        done.
+      </p>
+    </section>
+
+    <section aria-labelledby="context-sources">
+      <h2 id="context-sources">Sources</h2>
+      <ul class="source-list">
+        <li>
+          <a href={repository}>GitHub (test harness and all results)</a>
+        </li>
+        <li>
+          Chroma, <a href="https://www.trychroma.com/research/context-rot">Context Rot</a>
+        </li>
+        <li>
+          Drew Breunig,{' '}
+          <a href="https://www.dbreunig.com/2025/06/22/how-contexts-fail-and-how-to-fix-them.html">
+            How Long Contexts Fail
+          </a>
+        </li>
+        <li>
+          Drew Breunig,{' '}
+          <a href="https://www.dbreunig.com/2025/06/26/how-to-fix-your-context.html">
+            How to Fix Your Context
+          </a>
+        </li>
+        <li>
+          <a href="https://arxiv.org/abs/2507.06261">Gemini 2.5 technical report</a> (the Pokémon
+          agent)
+        </li>
+        <li>
+          <a href="https://arxiv.org/abs/2411.15399">Less is More</a> (46 vs. 19 tools)
+        </li>
+        <li>
+          <a href="https://arxiv.org/abs/2505.06120">LLMs Get Lost in Multi-Turn Conversation</a>
+        </li>
+        <li>
+          <a href="https://arxiv.org/abs/2509.09677">The Illusion of Diminishing Returns</a>{' '}
+          (self-conditioning)
+        </li>
+        <li>
+          Manus,{' '}
+          <a href="https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus">
+            Context Engineering for AI Agents
+          </a>
+        </li>
+      </ul>
+    </section>
+  </div>
+</ProjectStory>
+
+<style>
+  .eval-article {
+    max-width: 800px;
+    margin-inline: auto;
+  }
+
+  .eval-intro p:first-child {
+    margin-top: 0;
+  }
+
+  .eval-article section {
+    margin-top: clamp(42px, 6vw, 72px);
+  }
+
+  .eval-article .mode-strip {
+    max-width: 540px;
+    aspect-ratio: 5.6;
+    margin: 22px auto;
+  }
+
+  .mode-strip img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .mode-list {
+    display: grid;
+    gap: 12px;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  .mode-list > div {
+    display: grid;
+    grid-template-columns: 17ch minmax(0, 1fr);
+    gap: 4px 16px;
+  }
+
+  dt {
+    font-weight: 700;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .source-list {
+    display: grid;
+    gap: 7px;
+    max-width: 760px;
+    margin: 0 auto;
+    padding-inline-start: 1.3em;
+  }
+
+  .eval-model {
+    color: #e4bb7a;
+  }
+
+  @media (max-width: 580px) {
+    .mode-list > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

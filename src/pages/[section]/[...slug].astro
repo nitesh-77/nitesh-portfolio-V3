@@ -20,7 +20,7 @@ const { Content } = await render(entry);
 
 <BaseLayout title={`${entry.data.title} | Nitesh`} description={entry.data.description}>
   {entry.data.presentation === 'visual' ? (
-    <main id="main">
+    <main id="main" class:list={{ 'visual-project': entry.data.kind === 'project' }}>
       <Content />
     </main>
   ) : (

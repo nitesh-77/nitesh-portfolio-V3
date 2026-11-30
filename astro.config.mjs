@@ -6,5 +6,16 @@ export default defineConfig({
   base: '/',
   output: 'static',
   trailingSlash: 'always',
-  integrations: [mdx()],
+  integrations: [
+    mdx(),
+    {
+      name: 'isolated-vite-dev-cache',
+      hooks: {
+        'astro:config:setup': ({ command, updateConfig }) => {
+          // Astro check and build can run a separate Vite server to sync content.
+          if (command === 'dev') updateConfig({ vite: { cacheDir: 'node_modules/.vite-dev' } });
+        },
+      },
+    },
+  ],
 });
